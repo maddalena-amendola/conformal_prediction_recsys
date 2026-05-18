@@ -221,3 +221,5 @@ if __name__ == "__main__":
     OUTPUT_PATH = Path(f"{args.output_file}.jsonl")
     
     _ = main(reviews_df, clean_recipes_df, OUTPUT_PATH)
+    
+    
