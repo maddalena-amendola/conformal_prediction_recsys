@@ -1,4 +1,26 @@
-                                    --------------------------------------- PROFILE NO FILTER ---------------------------------------
+                                    --------------------------------------- ITEMS LIST ---------------------------------------
+
+                                    --------------------------------------- NO FILTER ---------------------------------------
+
+python CQR.py --cal_path ../model_logits/hummus/HUMMUS_nofilter_cal_logits.csv --test_path ../model_logits/hummus/HUMMUS_nofilter_test_logits.csv --output_path ../results/CQR/items_list/nofilter/ --n_sim 30
+
+
+
+                                    --------------------------------------- THRESHOLD ---------------------------------------
+
+python CQR.py --cal_path ../model_logits/hummus/HUMMUS_threshold_05_cal_logits.csv --test_path ../model_logits/hummus/HUMMUS_threshold_05_test_logits.csv --output_path ../results/CQR/items_list/threshold/ --n_sim 30
+
+
+
+
+
+
+
+
+
+                                    --------------------------------------- PROFILE ---------------------------------------
+
+                                    --------------------------------------- NO FILTER ---------------------------------------
 
 python CHR.py --cal_path ../model_logits/hummus/HUMMUS_nofilter_cal_logits.csv --test_path ../model_logits/hummus/HUMMUS_nofilter_test_logits.csv --output_path ../results/CHR/profiles/nofilter/ --n_sim 30
 
@@ -12,7 +34,9 @@ python R2CCP_pred.py --cal_path ../model_logits/hummus/HUMMUS_nofilter_cal_logit
 
 python BoostedCP.py --cal_path ../model_logits/hummus/HUMMUS_nofilter_cal_logits.csv --test_path ../model_logits/hummus/HUMMUS_nofilter_test_logits.csv --output_path ../results/BoostedCP/profiles/nofilter/ --n_sim 30
 
-                                    --------------------------------------- PROFILE NO FILTER ---------------------------------------
+python LVD.py --cal_path ../model_logits/hummus/HUMMUS_nofilter_cal_logits.csv --test_path ../model_logits/hummus/HUMMUS_nofilter_test_logits.csv --output_path ../results/LVD/profiles/nofilter/ --n_sim 30
+
+                                    --------------------------------------- THRESHOLD ---------------------------------------
                                     
 python CHR.py --cal_path ../model_logits/hummus/HUMMUS_threshold_05_cal_logits.csv --test_path ../model_logits/hummus/HUMMUS_threshold_05_test_logits.csv --output_path ../results/CHR/profiles/threshold/ --n_sim 30
 
@@ -25,3 +49,5 @@ python OrdinalRC.py --cal_path ../model_logits/hummus/HUMMUS_threshold_05_cal_lo
 python R2CCP_pred.py --cal_path ../model_logits/hummus/HUMMUS_threshold_05_cal_logits.csv --test_path ../model_logits/hummus/HUMMUS_threshold_05_test_logits.csv --output_path ../results/R2CCP_pred/profiles/threshold/ --n_sim 30
 
 python BoostedCP.py --cal_path ../model_logits/hummus/HUMMUS_threshold_05_cal_logits.csv --test_path ../model_logits/hummus/HUMMUS_threshold_05_test_logits.csv --output_path ../results/BoostedCP/profiles/threshold/ --n_sim 30
+
+python LVD.py --cal_path ../model_logits/hummus/HUMMUS_threshold_05_cal_logits.csv --test_path ../model_logits/hummus/HUMMUS_threshold_05_test_logits.csv --output_path ../results/LVD/profiles/threshold/ --n_sim 30
