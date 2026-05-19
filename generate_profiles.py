@@ -1,18 +1,32 @@
+import os
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"
+
 import json
 import pandas as pd
 from pathlib import Path
 from tqdm import tqdm
-from transformers import pipeline, AutoTokenizer
+from transformers import pipeline, AutoTokenizer, set_seed
 import torch
 import argparse
 import re
+import random
+import numpy as np
 
 MODEL_ID = "meta-llama/Llama-3.1-8B-Instruct"  # swap as needed
-MAX_NEW_TOKENS = 3000
 MAX_REVIEWS_PER_USER = 20          
 REVIEW_TEXT_CHARS = 300         
-INGREDIENTS_CHARS = 200         
+INGREDIENTS_CHARS = 200       
+MAX_NEW_TOKENS = 500
 
+SEED = 42
+
+# Python
+random.seed(SEED)
+np.random.seed(SEED)
+torch.manual_seed(SEED)
+torch.cuda.manual_seed(SEED)
+torch.cuda.manual_seed_all(SEED)
+set_seed(SEED)
 
 SYSTEM_PROMPT = """You are a user profiling assistant. Given a user's recipe interaction history, output a JSON object.
 
@@ -21,13 +35,17 @@ IMPORTANT: Output ONLY the JSON object below — no extra fields, no markdown, n
 The output must follow EXACTLY this structure:
 
 {
-  "rating_behavior":               "<string>",
-  "cooking_style_preference":      "<string>",
-  "dietary_patterns":              "<string>",
-  "nutritional_awareness":         "<string>",
-  "exploration_vs_specialization": "<string>",
-  "interests":                     ["<topic>", ...]
+  "rating_behavior": "string, max 25 words",
+  "cooking_style_preference": "string, max 25 words",
+  "dietary_patterns": "string, max 25 words",
+  "nutritional_awareness": "string, max 25 words",
+  "exploration_vs_specialization": "string, max 25 words",
+  "interests": ["max 12 items"]
 }
+
+The interests list must contain at most 12 concise, user-specific food preferences.
+Do not include generic recipe metadata such as Course, Preparation, Time-To-Make, Occasion, Equipment, Number-Of-Servings.
+Do not list every observed tag. Summarize only the strongest recurring preferences.
 
 Example input:
   recipe_id: 101, rating: 5, tags: ["italian", "pasta", "easy", "comfort-food"],
@@ -138,7 +156,7 @@ def main(reviews_df: pd.DataFrame, recipes_df: pd.DataFrame, OUTPUT_PATH):
         model=MODEL_ID,
         tokenizer=tokenizer,
         torch_dtype=torch.bfloat16,
-        device_map="auto",
+        device_map="cuda:0",
     )
 
     # load already processed user ids
@@ -176,9 +194,9 @@ def main(reviews_df: pd.DataFrame, recipes_df: pd.DataFrame, OUTPUT_PATH):
             max_new_tokens=MAX_NEW_TOKENS,
             do_sample=False,           # greedy — deterministic profiles
             return_full_text=False,    # only the generated part
-            repetition_penalty=1.2
+            repetition_penalty=1.1
         )
-
+        
         raw_response = output[0]["generated_text"]
         profile      = parse_profile(raw_response)
 
@@ -218,7 +236,7 @@ if __name__ == "__main__":
     clean_recipes_df = recipes_df.dropna()
     reviews_df = pd.read_csv(args.dataset)#[:50]
     
-    OUTPUT_PATH = Path(f"{args.output_file}.jsonl")
+    OUTPUT_PATH = Path(f"{args.output_file}")
     
     _ = main(reviews_df, clean_recipes_df, OUTPUT_PATH)
     
