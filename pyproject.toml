@@ -17,4 +17,5 @@ dependencies = [
     "mapie",
     "jupyter>=1.1.1",
     "accelerate>=1.13.0",
+    "bitsandbytes",
 ]
