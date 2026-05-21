@@ -196,7 +196,7 @@ def extract_split(split_df, tokenizer, model, token_ids, RESULTS_FOLDER,
     records = []
     errors = 0
 
-    if history_df:
+    if history_df is not None:
         # pre-index history by user for fast lookup
         history_by_user = {
             uid: grp.sort_values("last_modified_date")
@@ -219,9 +219,17 @@ def extract_split(split_df, tokenizer, model, token_ids, RESULTS_FOLDER,
         target_row = recipes_df.loc[rid].to_dict()
         
         if profiles:
-            user_message =  profiles[uid]
+            import json as _json
+            profile_str = _json.dumps(profiles[uid], indent=2) if isinstance(profiles[uid], dict) else str(profiles[uid])
+            target_str = format_recipe(target_row)
+            user_message = (
+                f"## User profile\n{profile_str}\n\n"
+                f"## New recipe to evaluate\n{target_str}\n\n"
+                f"What rating (1-5) would this user give to the new recipe?\n"
+                f"Reply with a single digit only (1, 2, 3, 4, or 5):"
+            )
 
-        if history_df:
+        if history_df is not None:
             # user history (exclude target recipe)
             user_hist = history_by_user.get(uid, pd.DataFrame())
             if len(user_hist) > 0:
@@ -341,7 +349,7 @@ if __name__ == "__main__":
             extract_split(cal_df, tokenizer, model, token_ids, RESULTS_FOLDER, SYSTEM_PROMPT, recipes_df, history_df=history_df, profiles=profiles, split_name="cal")
 
         if args.split in ("test", "both"):
-            extract_split(cal_df, tokenizer, model, token_ids, RESULTS_FOLDER, SYSTEM_PROMPT, recipes_df, history_df=history_df, profiles=profiles, split_name="test")
+            extract_split(test_df, tokenizer, model, token_ids, RESULTS_FOLDER, SYSTEM_PROMPT, recipes_df, history_df=history_df, profiles=profiles, split_name="test")
             
     elif args.history_path:
         # extract
@@ -349,7 +357,7 @@ if __name__ == "__main__":
             extract_split(cal_df, tokenizer, model, token_ids, RESULTS_FOLDER, SYSTEM_PROMPT, recipes_df, history_df=history_df, split_name="cal")
 
         if args.split in ("test", "both"):
-            extract_split(cal_df, tokenizer, model, token_ids, RESULTS_FOLDER, SYSTEM_PROMPT, recipes_df, history_df=history_df, split_name="test")
+            extract_split(test_df, tokenizer, model, token_ids, RESULTS_FOLDER, SYSTEM_PROMPT, recipes_df, history_df=history_df, split_name="test")
             
     else:
         # extract
@@ -357,6 +365,6 @@ if __name__ == "__main__":
             extract_split(cal_df, tokenizer, model, token_ids, RESULTS_FOLDER, SYSTEM_PROMPT, recipes_df, profiles=profiles, split_name="cal")
 
         if args.split in ("test", "both"):
-            extract_split(cal_df, tokenizer, model, token_ids, RESULTS_FOLDER, SYSTEM_PROMPT, recipes_df, profiles=profiles, split_name="test")
+            extract_split(test_df, tokenizer, model, token_ids, RESULTS_FOLDER, SYSTEM_PROMPT, recipes_df, profiles=profiles, split_name="test")
 
     print("\nDone.")

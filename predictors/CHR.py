@@ -105,8 +105,8 @@ def run_experiment(X_cal, y_cal, X_test, y_test, seed, RESULTS_FOLDER, dataset='
     adjusted_intervals = [
     [
         (
-            next((num for num in [1, 2, 30, 4, 5] if abs(low - num) < 0.1), low),
-            next((num for num in [1, 2, 30, 4, 5] if abs(high - num) < 0.1), high)
+            next((num for num in [1, 2, 3, 4, 5] if abs(low - num) < 0.1), low),
+            next((num for num in [1, 2, 3, 4, 5] if abs(high - num) < 0.1), high)
         )
         for low, high in sample_intervals
     ]

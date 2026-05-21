@@ -1,11 +1,11 @@
                                     --------------------------------------- extract_logits_old ---------------------------------------
 
-python extract_logits.py --history_path ./data/history_df.csv --cal_path ./data/cal_df.csv --test_path ./data/test_df.csv --split both --recipes_path ./data/clean_recipes_df.csv --model_path meta-llama/Llama-3.1-8B-Instruct --identifier nofilter
+python extract_logits.py --history_path ./data/history_df.csv --cal_path ./data/cal_df.csv --test_path ./data/test_df.csv --split both --recipes_path ./data/clean_recipes_df.csv --model_path meta-llama/Llama-3.1-8B-Instruct --output_path model_logits/hummus/items_list/nofilter/ --prompt_path prompts/prompt_logits_items_list.txt
 
-python extract_logits.py --history_path ./data/history_threshold_df.csv --cal_path ./data/cal_threshold_df.csv --test_path ./data/test_threshold_df.csv --split both --recipes_path ./data/clean_recipes_df.csv --model_path meta-llama/Llama-3.1-8B-Instruct --identifier threshold_05
+python extract_logits.py --history_path ./data/history_threshold_df.csv --cal_path ./data/cal_threshold_df.csv --test_path ./data/test_threshold_df.csv --split both --recipes_path ./data/clean_recipes_df.csv --model_path meta-llama/Llama-3.1-8B-Instruct --output_path model_logits/hummus/items_list/threshold/ --prompt_path prompts/ --prompt_path prompts/prompt_logits_items_list.txt
 
                                     --------------------------------------- extract_logits PROFILE ---------------------------------------
 
-python extract_logits.py --cal_path ./data/cal_df.csv --test_path ./data/test_df.csv --split both --model_path meta-llama/Llama-3.1-8B-Instruct --output_path model_logits/hummus/profiles/nofilter/ --profiles_path ./profiles/users_profiles_history.jsonl --prompt_path prompts/prompt_logits_profiles.txt --recipes_path ./data/clean_recipes_df.csv
+python extract_logits.py --cal_path ./data/cal_df.csv --test_path ./data/test_df.csv --split both --model_path meta-llama/Llama-3.1-8B-Instruct --output_path model_logits/hummus/profiles/nofilter/ --profiles_path ./profiles/users_profiles_history_nofilter.jsonl --prompt_path prompts/prompt_logits_profiles.txt --recipes_path ./data/clean_recipes_df.csv
 
 python extract_logits.py --cal_path ./data/cal_threshold_df.csv --test_path ./data/test_threshold_df.csv --split both --model_path meta-llama/Llama-3.1-8B-Instruct --output_path model_logits/hummus/profiles/threshold/ --profiles_path ./profiles/users_profiles_history_threshold.jsonl --prompt_path prompts/prompt_logits_profiles.txt --recipes_path ./data/clean_recipes_df.csv
