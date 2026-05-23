@@ -51,11 +51,11 @@ def run_experiment(X_cal, y_cal, X_test, y_test, seed, RESULTS_FOLDER, dataset):
     y_cal = y_cal.reshape(-1, 1)
     y_test = y_test.reshape(-1, 1)
 
-    DNN_model, readout_layer = pretrain_general(X_cal, y_cal, seed=0, quiet=True, model_setting=0)
+    DNN_model, readout_layer = pretrain_general(X_cal, y_cal, seed=seed, quiet=True, model_setting=0)
     embed_cal = DNN_model.embed(X_cal)
     embed_test = DNN_model.embed(X_test)
 
-    kernel_model = KernelMLKR(d=10, seed=0, n_iters=500, norm=True, lr=1e-3)
+    kernel_model = KernelMLKR(d=10, seed=seed, n_iters=500, norm=True, lr=1e-3)
     kernel_model.fit(embed_cal, y_cal.flatten()) 
 
     lvd = LocalConditional(K_obj=kernel_model)

@@ -2,36 +2,21 @@
 # !pip install R2CCP-0.0.8-py3-none-any.whl --no-deps
 # !pip install configargparse pytorch_lightning torchvision
 
-import numpy as np
-import random
-import torch
-torch.set_float32_matmul_precision('medium')
-
-alpha = 0.10
-
-import json
-import math
 import pandas as pd
-from matplotlib import pyplot as plt
-import os, sys
-import argparse
-
-import os
-os.makedirs('model_paths', exist_ok=True)
-
-from R2CCP.main import R2CCP
-
-import json
-import pandas as pd
-import math
-from R2CCP.main import R2CCP
 import numpy as np
 import os
 import random
 import psutil
 import time
-
 from pathlib import Path
+import torch
+import argparse
+from R2CCP.main import R2CCP
+
+os.makedirs('model_paths', exist_ok=True)
+torch.set_float32_matmul_precision('medium')
+
+alpha = 0.10
 
 RESULTS_FOLDER = Path('../results/R2CCP/')
 RESULTS_FOLDER.mkdir(parents=True, exist_ok=True)
@@ -60,7 +45,7 @@ def run_experiment(X_cal, y_cal, X_test, y_test, seed, RESULTS_FOLDER, dataset):
     if os.path.exists('model_paths/model_save_destination.pth'):
         os.remove('model_paths/model_save_destination.pth')
 
-    model = R2CCP({'model_path': 'model_paths/model_save_destination.pth', 'max_epochs': 100, 'alpha': alpha})
+    model = R2CCP({'model_path': 'model_paths/model_save_destination.pth', 'max_epochs': 100, 'alpha': alpha, 'seed': seed})
     model.fit(X_cal, y_cal.flatten())
     intervals = model.get_intervals(X_test)
     intervals = [merge_intervals(sample_intervals) for sample_intervals in intervals]
