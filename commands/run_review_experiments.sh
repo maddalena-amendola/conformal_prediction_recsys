@@ -9,6 +9,7 @@ set -euo pipefail
 DATASET="hummus"
 OUTPUT_DIR="reviews"
 MAX_TOKENS=300
+MAX_THINKING_TOKENS=150
 RECIPES_CSV="../PhaseAPI/raw_hummus/pp_recipes.csv"
 PYTHON=".venv/bin/python"
 
@@ -16,7 +17,7 @@ PYTHON=".venv/bin/python"
 # Override these to redirect experiments to different physical GPUs.
 # GPU_SMALL : single GPU for Llama 3.1 8B (bfloat16, ~16 GB)
 # GPU_LARGE : single GPU for Qwen/DeepSeek 32B (int8, ~32 GB)
-GPU_SMALL="${GPU_SMALL:-0}"
+GPU_SMALL="${GPU_SMALL:-1}"
 GPU_LARGE="${GPU_LARGE:-1}"
 
 # The system CUDA toolkit (12.0) is older than the PyTorch cu121 wheels expect.
@@ -77,7 +78,7 @@ done
 
 for data_type in nofilter threshold; do
     for split in cal test; do
-        run_experiment deepseek "${data_type}" "${split}" "${GPU_LARGE}" "--load_in_8bit"
+        run_experiment deepseek "${data_type}" "${split}" "${GPU_LARGE}" "--load_in_8bit" --thinking_budget ${MAX_THINKING_TOKENS}
     done
 done
 

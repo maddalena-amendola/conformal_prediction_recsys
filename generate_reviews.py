@@ -1,4 +1,5 @@
 import argparse
+from datetime import datetime
 import json
 import os
 import random
@@ -213,7 +214,7 @@ def main(args: argparse.Namespace) -> None:
 
     # Generation loop
     buffer: list = []
-    for i, row in enumerate(tqdm(rows_to_process, desc="Generating reviews")):
+    for i, row in enumerate(tqdm(rows_to_process, desc=f"{datetime.now().strftime('%H:%M:%S')} - Generating reviews")):
         user_id = str(row["new_member_id"])
         recipe_id = int(row["new_recipe_id"])
         profile = profiles[user_id]
@@ -226,6 +227,11 @@ def main(args: argparse.Namespace) -> None:
         prompt_text = tokenizer.apply_chat_template(
             messages, tokenize=False, add_generation_prompt=True
         )
+        if args.model == "deepseek":
+            # Pre-fill an empty <think> block so the model skips chain-of-thought
+            # reasoning and jumps straight to the answer. Without this, DeepSeek-R1
+            # generates hundreds of thinking tokens before each review (~1 min/sample).
+            prompt_text += "<think>\n\n</think>\n\n"
 
         output = pipe(
             prompt_text,
