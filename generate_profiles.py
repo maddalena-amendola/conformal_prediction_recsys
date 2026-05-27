@@ -5,29 +5,29 @@ import json
 import pandas as pd
 from pathlib import Path
 from tqdm import tqdm
-from transformers import pipeline, AutoTokenizer, set_seed
 import torch
 import argparse
 import re
 import random
 import numpy as np
+from transformers import set_seed
 
-MODEL_ID = "meta-llama/Llama-3.1-8B-Instruct"  # swap as needed
-MAX_REVIEWS_PER_USER = 20          
-REVIEW_TEXT_CHARS = 300         
-INGREDIENTS_CHARS = 200       
-MAX_NEW_TOKENS = 500
+from models import load_model
 
+# Reproducibility
 SEED = 42
-
-# Python
 random.seed(SEED)
 np.random.seed(SEED)
 torch.manual_seed(SEED)
-torch.cuda.manual_seed(SEED)
 torch.cuda.manual_seed_all(SEED)
 set_seed(SEED)
 
+# Generation config
+REVIEW_TEXT_CHARS     = 300
+INGREDIENTS_CHARS     = 200
+MAX_NEW_TOKENS        = 3000
+
+# Prompt
 SYSTEM_PROMPT = """You are a user profiling assistant. Given a user's recipe interaction history, output a JSON object.
 
 IMPORTANT: Output ONLY the JSON object below — no extra fields, no markdown, no comments, no explanations. Do not invent information that cannot be derived from the input data.
@@ -77,17 +77,19 @@ Rules:
 - Use "insufficient data" only when a field truly cannot be inferred.
 """
 
-def load_preprocessed_recipes(path="data/clean_recipes_df.csv"):
+
+# Data helpers
+
+def load_preprocessed_recipes(path: str = "data/clean_recipes_df.csv") -> pd.DataFrame:
     df = pd.read_csv(path, low_memory=False)
     df["new_recipe_id"] = df["new_recipe_id"].astype(int)
     df = df.set_index("new_recipe_id")
     print(f"Recipes loaded: {len(df):,}")
     return df
 
-def build_user_prompt(user_id: str, merged: pd.DataFrame) -> str:
-    """Format a user's recipe history into the LLM user message."""
-    lines = [f"Generate a profile for user {user_id}.\n\nRecipes reviewed:\n"]
 
+def build_user_prompt(user_id: str, merged: pd.DataFrame) -> str:
+    lines = [f"Generate a profile for user {user_id}.\n\nRecipes reviewed:\n"]
     for i, (_, row) in enumerate(merged.iterrows(), start=1):
         lines.append(
             f"({i})\n"
@@ -103,141 +105,90 @@ def build_user_prompt(user_id: str, merged: pd.DataFrame) -> str:
             f"  nutri_score: {row.get('nutri_score', 'N/A')}  |  "
             f"healthiness_score: {row.get('who_score', 'N/A')}\n"
         )
-
     return "\n".join(lines)
 
 
 def parse_profile(raw: str) -> dict:
-    # strip inline comments (// ...) before parsing
     clean = re.sub(r'//[^\n]*', '', raw)
-    
-    # extract the first { ... } block, ignoring anything after it
     match = re.search(r'\{.*\}', clean, re.DOTALL)
     if not match:
         return {"raw_output": raw, "parse_error": True, "reason": "no_json_found"}
-    
     try:
         return json.loads(match.group())
     except json.JSONDecodeError as e:
         return {"raw_output": raw, "parse_error": True, "reason": str(e)}
 
-def save_results(results, OUTPUT_PATH):
-    
-    with open(OUTPUT_PATH, "a") as f:
+
+def save_results(results: list, output_path: Path) -> None:
+    with open(output_path, "a") as f:
         for record in results:
             f.write(json.dumps(record) + "\n")
-    return
 
-def gather_processed_users(OUTPUT_PATH):
-    # load already processed user ids
-    processed_ids = set()
-    if OUTPUT_PATH.exists():
-        with open(OUTPUT_PATH, "r") as f:
+
+def gather_processed_users(output_path: Path) -> set:
+    processed_ids: set = set()
+    if output_path.exists():
+        with open(output_path, "r") as f:
             for line in f:
                 record = json.loads(line)
                 processed_ids.add(record["user_id"])
         print(f"Resuming — {len(processed_ids)} users already processed")
-        
     return processed_ids
 
 
-def main(reviews_df: pd.DataFrame, recipes_df: pd.DataFrame, OUTPUT_PATH):
+# Main loop
 
-    # join reviews and recipes 
-    merged = reviews_df.merge(recipes_df, left_on="new_recipe_id",
-                              right_index=True, how="left")
+def main(reviews_df: pd.DataFrame, recipes_df: pd.DataFrame, output_path: Path, model):
+    merged = reviews_df.merge(
+        recipes_df, left_on="new_recipe_id", right_index=True, how="left"
+    )
     user_groups = merged.groupby("new_member_id")
 
-    # load model
-    print(f"Loading {MODEL_ID} ...")
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-    pipe = pipeline(
-        "text-generation",
-        model=MODEL_ID,
-        tokenizer=tokenizer,
-        torch_dtype=torch.bfloat16,
-        device_map="cuda:0",
-    )
-
-    # load already processed user ids
-    processed_ids = gather_processed_users(OUTPUT_PATH)
-
-    # skip already processed users
+    processed_ids = gather_processed_users(output_path)
     user_groups = [(uid, g) for uid, g in user_groups if uid not in processed_ids]
-    
-    # iterate over users
-    results = []
-    
-    for i, (user_id, history) in enumerate(tqdm(user_groups, desc="Profiling users")):
-        # cap history length (most recent first)
-        """history = (
-            group.sort_values("last_modified_date", ascending=False)
-                 .head(MAX_REVIEWS_PER_USER)
-        )"""
 
+    results = []
+    for i, (user_id, history) in enumerate(tqdm(user_groups, desc="Profiling users")):
         user_prompt = build_user_prompt(user_id, history)
-    
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user",   "content": user_prompt},
         ]
 
-        # apply chat template
-        prompt_text = tokenizer.apply_chat_template(
-            messages,
-            tokenize=False,
-            add_generation_prompt=True,
-        )
-
-        output = pipe(
-            prompt_text,
-            max_new_tokens=MAX_NEW_TOKENS,
-            do_sample=False,           # greedy — deterministic profiles
-            return_full_text=False,    # only the generated part
-            repetition_penalty=1.1
-        )
-        
-        raw_response = output[0]["generated_text"]
-        profile      = parse_profile(raw_response)
+        raw_response = model.generate(messages, max_new_tokens=MAX_NEW_TOKENS)
+        profile = parse_profile(raw_response)
 
         results.append({
             "user_id": user_id,
             "n_reviews_used": len(history),
             "profile": profile,
         })
-        
+
         if (i + 1) % 10 == 0:
-            save_results(results, OUTPUT_PATH)
+            save_results(results, output_path)
             tqdm.write(f"Saved {i + 1} profiles")
             results = []
 
-    # save
-    save_results(results, OUTPUT_PATH)
-
-    print(f"\nDone. {len(results)} profiles saved to {OUTPUT_PATH}")
-    
+    save_results(results, output_path)
+    print(f"\nDone. {len(results)} profiles saved to {output_path}")
     return results
 
-
 if __name__ == "__main__":
-    
-    """reviews_df = pd.read_csv("reviews.csv")
-    recipes_df = pd.read_csv("recipes.csv", index_col="new_recipe_id")
-
-    profiles = main(reviews_df, recipes_df)"""
-    
     parser = argparse.ArgumentParser()
-
-    parser.add_argument("--dataset", required=True, help="Path to dataset csv containing users history.")
-    parser.add_argument("--output_file", required=True, help="Name of the jsonl file where store the output.")   
+    parser.add_argument("--dataset",     required=True, help="Path to reviews CSV.")
+    parser.add_argument("--output_file", required=True, help="Output JSONL path.")
+    parser.add_argument("--model_type", required=True, choices=["auto", "hf", "hf-reasoning"])
+    parser.add_argument("--model_path", required=True)
+    parser.add_argument("--device", default="cuda:0", help="Device for HF models.")
+    parser.add_argument("--no_thinking", action="store_true", default=False)
     args = parser.parse_args()
-    
-    recipes_df  = load_preprocessed_recipes()
+
+    recipes_df       = load_preprocessed_recipes()
     clean_recipes_df = recipes_df.dropna()
-    reviews_df = pd.read_csv(args.dataset)#[:50]
-    
-    OUTPUT_PATH = Path(f"{args.output_file}")
-    
-    _ = main(reviews_df, clean_recipes_df, OUTPUT_PATH)
-    
-    
+    reviews_df       = pd.read_csv(args.dataset)
+    output_path      = Path(args.output_file)
+
+    enable_thinking = None if not args.no_thinking else False
+    model = load_model(args.model_type, args.model_path, device=args.device, enable_thinking=enable_thinking)
+
+    _ = main(reviews_df, clean_recipes_df, output_path, model)

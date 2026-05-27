@@ -1,3 +1,0 @@
-python generate_profiles.py --dataset ./data/history_df.csv --output_file profiles/users_profiles_history_nofilter.jsonl
-
-python generate_profiles.py --dataset ./data/history_threshold_df.csv --output_file profiles/users_profiles_history_threshold.jsonl
