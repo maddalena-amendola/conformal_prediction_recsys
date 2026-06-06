@@ -1,13 +1,5 @@
 data/
-old/
-prova.ipynb
 LVD/
 boosted-conformal/
 chr/
 command.txt
-predictors/lightning_logs
-predictors/model_paths
-predictors/predictors_old
-*prova*
-backup_23_05_26
-note.txt
