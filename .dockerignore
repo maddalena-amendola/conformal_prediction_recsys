@@ -1,0 +1,5 @@
+# La build ha bisogno solo di questi file: tutto il resto (data/, results/, ...)
+# non viene inviato a Docker.
+*
+!pyproject.toml
+!uv.lock
