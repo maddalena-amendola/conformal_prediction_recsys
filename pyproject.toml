@@ -28,6 +28,11 @@ dependencies = [
     "requests",                # LVD
 ]
 
+[tool.uv]
+# R2CCP 0.0.8 dichiara pyinterval come dipendenza ma non lo importa mai.
+# pyinterval richiede crlibm, che non si installa con Python 3.12 (usa distutils).
+override-dependencies = ["pyinterval; sys_platform == 'never'"]
+
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu121", marker = "sys_platform == 'linux'" }]
 torchvision = [{ index = "pytorch-cu121", marker = "sys_platform == 'linux'" }]
