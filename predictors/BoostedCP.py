@@ -57,7 +57,7 @@ def run_experiment(X_cal, y_cal, X_test, y_test, seed, RESULTS_FOLDER, type = 'c
         'y_test': y_test
     })
 
-    df.to_csv(RESULTS_FOLDER/f'{dataset}_{seed}.csv', index=False)
+    df.to_csv(RESULTS_FOLDER/f'{type}/{dataset}_{seed}.csv', index=False)
 
     adjusted_intervals = [
     [
@@ -134,10 +134,17 @@ parser.add_argument("--output_path",
                         help="Path to the output folder.")
 parser.add_argument("--n_sim", default=30,   
                         help="Number of simulations.")
+parser.add_argument("--start_sim", default=1,   
+                        help="Simulation starting number.")
 args = parser.parse_args()
 
-RESULTS_FOLDER = Path(args.output_path)
+RESULTS_FOLDER = Path(args.output_path+'/lcp/')
 RESULTS_FOLDER.mkdir(parents=True, exist_ok=True)
+
+RESULTS_FOLDER = Path(args.output_path+'/cqr/')
+RESULTS_FOLDER.mkdir(parents=True, exist_ok=True)
+
+RESULTS_FOLDER = Path(args.output_path)
 
 cal_df  = pd.read_csv(args.cal_path)
 test_df = pd.read_csv(args.test_path)
@@ -147,4 +154,4 @@ y_cal  = cal_df.iloc[:, -1]    # column rating
 X_test = test_df.iloc[:, :-1]
 y_test = test_df.iloc[:, -1]
 
-width_lcp, coverage_lcp, width_cqr, coverage_cqr = calculate_statistics(X_cal, y_cal, X_test, y_test, RESULTS_FOLDER, int(args.n_sim), 1, dataset)
+width_lcp, coverage_lcp, width_cqr, coverage_cqr = calculate_statistics(X_cal, y_cal, X_test, y_test, RESULTS_FOLDER, int(args.n_sim), int(args.start_sim), dataset)

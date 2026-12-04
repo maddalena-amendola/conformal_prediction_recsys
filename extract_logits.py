@@ -8,15 +8,18 @@ import argparse
 import random
 import numpy as np
 from models import load_model
+import torch
+from transformers import set_seed
 
 SEED = 42
 random.seed(SEED)
 np.random.seed(SEED)
+torch.manual_seed(SEED)
+torch.cuda.manual_seed_all(SEED)
+set_seed(SEED)
 
 # Config
-RECIPES_PATH = "data/pp_recipes.csv"
-OUTPUT_DIR   = "model_logits/hummus/"
-MAX_TAGS     = 6
+MAX_TAGS = 6
 INGREDIENTS_CHARS = 200
 
 
@@ -183,12 +186,16 @@ def extract_split(
             "_recipe_id": rid,
             "_llm_pred":  predicted,
         })
+        
+    if not records:
+        print(f"\n{split_name}: no records extracted ({errors} errors). Skipping save.")
+        return pd.DataFrame()
 
     df_full  = pd.DataFrame(records)
     df_model = df_full[["0", "1", "2", "3", "4", "rating"]]
 
-    out_full  = results_folder / f"HUMMUS_{split_name}_logits_full.csv"
-    out_model = results_folder / f"HUMMUS_{split_name}_logits.csv"
+    out_full  = results_folder / f"{split_name}_logits_full.csv"
+    out_model = results_folder / f"{split_name}_logits.csv"
     df_full.to_csv(out_full,  index=False)
     df_model.to_csv(out_model, index=False)
 
@@ -205,17 +212,17 @@ def extract_split(
 if __name__ == "__main__":
     
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cal_path",      required=True)
-    parser.add_argument("--test_path",     required=True)
-    parser.add_argument("--recipes_path",  required=True)
-    parser.add_argument("--prompt_path",   required=True)
-    parser.add_argument("--output_path",   required=True)
-    parser.add_argument("--model_type", required=True, choices=["auto", "hf", "hf-reasoning"])
+    parser.add_argument("--cal_path", required=True)
+    parser.add_argument("--test_path", required=True)
+    parser.add_argument("--recipes_path", required=True)
+    parser.add_argument("--prompt_path", required=True)
+    parser.add_argument("--output_path", required=True)
+    parser.add_argument("--model_type", default = 'auto', required=True, choices=["auto", "hf", "hf-reasoning"])
     parser.add_argument("--model_path", required=True)
-    parser.add_argument("--device",        default="cuda:0")
-    parser.add_argument("--history_path",  default=None)
+    parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--history_path", default=None)
     parser.add_argument("--profiles_path", default=None)
-    parser.add_argument("--split",         default="both", choices=["cal", "test", "both"])
+    parser.add_argument("--split", default="both", choices=["cal", "test", "both"])
     parser.add_argument("--no_thinking", action="store_true", default=False)
     args = parser.parse_args()
 

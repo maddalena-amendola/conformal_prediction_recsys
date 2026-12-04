@@ -1,8 +1,19 @@
 #!/usr/bin/env bash
+# Usage: bash run_cp_full.sh
+#
+# Runs ALL CP methods on the full dataset for every model and condition.
+# Models and conditions are hardcoded below.
+#
+# Logits expected at:
+#   ../model_logits/hummus/{model}/full/{condition}/cal_logits.csv
+#   ../model_logits/hummus/{model}/full/{condition}/test_logits.csv
+#
+# Results saved to:
+#   ../results/hummus/{model}/full/{predictor}/{condition}/
 
 set -euo pipefail
 
-#  Config 
+# ── Config ────────────────────────────────────────────────────────────────────
 MODELS=(
     "llama-3.1-8b-instruct"
     "mistral-7b-instruct-v0.3"
@@ -18,7 +29,7 @@ N_SIM=30
 PREDICTORS_DIR="./"
 LVD_DIR="../LVD"
 
-#  Helpers 
+# ── Helpers ───────────────────────────────────────────────────────────────────
 log() { echo "[$(date '+%H:%M:%S')] [$$] $*"; }
 
 run_method() {
@@ -63,7 +74,7 @@ run_lvd() {
     fi
 }
 
-#  Main loop 
+# ── Main loop ─────────────────────────────────────────────────────────────────
 total_failed=0
 
 for MODEL in "${MODELS[@]}"; do
@@ -106,7 +117,7 @@ for MODEL in "${MODELS[@]}"; do
     log "######## DONE MODEL: ${MODEL} ########"
 done
 
-#  Summary 
+# ── Summary ───────────────────────────────────────────────────────────────────
 if [[ $total_failed -gt 0 ]]; then
     log "COMPLETED WITH ${total_failed} TOTAL FAILURE(S)"
     exit 1

@@ -8,7 +8,7 @@ class BaseModel(ABC):
     RATING_SCALE = [1, 2, 3, 4, 5]
 
     @abstractmethod
-    def generate(self, messages: list[dict], max_new_tokens: int = 3000, **kwargs) -> str:
+    def generate(self, messages: list[dict], max_new_tokens: int = 1024, **kwargs) -> str:
         """
         Return the generated assistant response.
 

@@ -1,0 +1,6 @@
+# DeepSeek-R1 — force thinking off
+load_model("hf-reasoning", "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
+           enable_thinking=False)
+
+# Qwen3 — already off by default, nothing to do
+load_model("auto", "Qwen/Qwen3-32B")

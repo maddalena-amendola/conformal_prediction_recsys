@@ -12,7 +12,7 @@ class HFCausalModel(BaseModel):
         self,
         model_path: str,
         device: str = "cuda:0",
-        torch_dtype=torch.float16,
+        torch_dtype=torch.bfloat16,
         tokenizer_kwargs: dict | None = None,
         model_kwargs: dict | None = None,
     ):
@@ -41,23 +41,27 @@ class HFCausalModel(BaseModel):
 
 
     def resolve_rating_token_ids(self) -> dict[int, int]:
-        """
-        Find the single-token IDs for "1" … "5".
-        Tries plain digit first, then space-prefixed (e.g. " 1"), then
-        falls back to the last sub-token of the encoding.
-        """
         token_ids = {}
         for r in self.RATING_SCALE:
-            for candidate in [str(r), f" {r}"]:
+            for candidate in [str(r), f" {r}", f"▁{r}"]:
                 ids = self.tokenizer.encode(candidate, add_special_tokens=False)
                 if len(ids) == 1:
                     token_ids[r] = ids[0]
                     break
+                # Some tokenizers (e.g. Mistral v0.3) always prepend a prefix token,
+                # making every encoding 2 tokens. If all candidates produce the same
+                # 2-token pattern with the same last token, that last token is the digit.
+                if len(ids) == 2:
+                    token_ids[r] = ids[1]
+                    break
             if r not in token_ids:
-                ids = self.tokenizer.encode(str(r), add_special_tokens=False)
-                token_ids[r] = ids[-1]
+                raise ValueError(
+                    f"Could not find a single-token representation for rating '{r}'. "
+                    f"Tried: {[str(r), f' {r}', f'▁{r}']}. "
+                    f"This tokenizer is not supported for logit-based rating extraction."
+                )
         return token_ids
-
+    
     def apply_template(self, messages: list[dict]) -> torch.Tensor:
         """Tokenise a chat message list and move to device."""
         input_ids = self.tokenizer.apply_chat_template(
@@ -69,15 +73,14 @@ class HFCausalModel(BaseModel):
             input_ids = input_ids["input_ids"]
         return input_ids.to(self.model.device)
 
+    def _post_process(self, text: str) -> str:
+        """
+        Post-process decoded text. Override in subclasses for model-specific fixes.
+        """
+        return text
 
-    def generate(
-        self,
-        messages: list[dict],
-        max_new_tokens: int = 3000,
-        do_sample: bool = False,
-        repetition_penalty: float = 1.1,
-        **kwargs,
-    ) -> str:
+    def generate(self, messages, max_new_tokens=1024, do_sample=False,
+                repetition_penalty=1.0, **kwargs) -> str:
         input_ids = self.apply_template(messages)
 
         with torch.no_grad():
@@ -89,9 +92,13 @@ class HFCausalModel(BaseModel):
                 **kwargs,
             )
 
-        # Return only the newly generated tokens (strip the prompt).
         new_tokens = output_ids[0][input_ids.shape[-1]:]
-        return self.tokenizer.decode(new_tokens, skip_special_tokens=True)
+        text = self.tokenizer.decode(
+            new_tokens,
+            skip_special_tokens=True,
+            clean_up_tokenization_spaces=True,
+        )
+        return self._post_process(text)
 
     def get_rating_logits(self, messages: list[dict]) -> dict[int, float]:
         input_ids = self.apply_template(messages)

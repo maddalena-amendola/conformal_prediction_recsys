@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Usage: bash run_model_profile_logits.sh <model_path> [model_short_name]
-
 set -euo pipefail
 
 # Args
@@ -63,7 +62,7 @@ done
 log "Found ${#subsets[@]} valid subsets: ${subsets[*]}"
 
 # Pass 1 — extract_logits items_list for all subsets
-log " PASS 1: items_list logits "
+log "======== PASS 1: items_list logits ========"
 for subset_name in "${subsets[@]}"; do
     subset_dir="${DATA_ROOT}/${subset_name}/"
     CAL_PATH="${subset_dir}cal_df.csv"
@@ -85,7 +84,7 @@ for subset_name in "${subsets[@]}"; do
 done
 
 # Pass 2 — generate_profiles for all subsets
-log " PASS 2: generate profiles "
+log "======== PASS 2: generate profiles ========"
 mkdir -p "$PROFILES_ROOT"
 for subset_name in "${subsets[@]}"; do
     subset_dir="${DATA_ROOT}/${subset_name}/"
@@ -103,7 +102,7 @@ for subset_name in "${subsets[@]}"; do
 done
 
 # Pass 3 — extract_logits profiles for all subsets
-log " PASS 3: profiles logits "
+log "======== PASS 3: profiles logits ========"
 for subset_name in "${subsets[@]}"; do
     subset_dir="${DATA_ROOT}/${subset_name}/"
     CAL_PATH="${subset_dir}cal_df.csv"
@@ -127,4 +126,4 @@ for subset_name in "${subsets[@]}"; do
         --model_type    auto
 done
 
-log " All passes complete. "
+log "======== All passes complete. ========"

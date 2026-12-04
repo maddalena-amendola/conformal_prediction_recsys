@@ -11,7 +11,6 @@ import re
 import random
 import numpy as np
 from transformers import set_seed
-
 from models import load_model
 
 # Reproducibility
@@ -23,9 +22,9 @@ torch.cuda.manual_seed_all(SEED)
 set_seed(SEED)
 
 # Generation config
-REVIEW_TEXT_CHARS     = 300
-INGREDIENTS_CHARS     = 200
-MAX_NEW_TOKENS        = 3000
+REVIEW_TEXT_CHARS = 300
+INGREDIENTS_CHARS = 200
+MAX_NEW_TOKENS = 1024
 
 # Prompt
 SYSTEM_PROMPT = """You are a user profiling assistant. Given a user's recipe interaction history, output a JSON object.
@@ -175,20 +174,21 @@ def main(reviews_df: pd.DataFrame, recipes_df: pd.DataFrame, output_path: Path, 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dataset",     required=True, help="Path to reviews CSV.")
+    parser.add_argument("--reviews_path",     required=True, help="Path to reviews CSV.")
     parser.add_argument("--output_file", required=True, help="Output JSONL path.")
     parser.add_argument("--model_type", required=True, choices=["auto", "hf", "hf-reasoning"])
     parser.add_argument("--model_path", required=True)
     parser.add_argument("--device", default="cuda:0", help="Device for HF models.")
     parser.add_argument("--no_thinking", action="store_true", default=False)
+    parser.add_argument("--recipes_path", required=True)
     args = parser.parse_args()
 
-    recipes_df       = load_preprocessed_recipes()
-    clean_recipes_df = recipes_df.dropna()
-    reviews_df       = pd.read_csv(args.dataset)
-    output_path      = Path(args.output_file)
+    recipes_df = load_preprocessed_recipes(args.recipes_path)
+    reviews_df = pd.read_csv(args.reviews_path)
+    output_path = Path(args.output_file)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     enable_thinking = None if not args.no_thinking else False
     model = load_model(args.model_type, args.model_path, device=args.device, enable_thinking=enable_thinking)
 
-    _ = main(reviews_df, clean_recipes_df, output_path, model)
+    _ = main(reviews_df, recipes_df, output_path, model)
